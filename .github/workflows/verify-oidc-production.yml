@@ -1,0 +1,45 @@
+# Copyright 2026 ScopeDB, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Verify OIDC exchange (production environment)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Exchange OIDC token and query workspace
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SCOPEDB_CONTROL_URL: https://control-staging.scopedb.cloud
+    steps:
+      - uses: scopedb/scopedb-actions@v1
+        with:
+          workspace-id: "3d91331ad38e"
+          audience: "https://control-staging.scopedb.cloud"
+      - name: Run a query through the OIDC exchange
+        run: scope query --format json "SELECT 1 AS ready"
+      - name: List tables through the OIDC exchange
+        run: scope catalog list tables --format json
+      - name: Doctor
+        run: scope doctor --format json
